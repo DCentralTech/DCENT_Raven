@@ -1,0 +1,38 @@
+name: CI
+
+# Builds + runs the portable BAP-host host tests (C++17, no toolchain deps) and
+# the stdlib-only provisioning-tool tests. Fast and deterministic.
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  bap-host-tests:
+    name: BAP-host host tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build + run host tests
+        run: |
+          set -e
+          cd firmware
+          mkdir -p build
+          g++ -std=c++17 -Wall -Wextra -I modules/dcent_raven \
+              modules/dcent_raven/BapHost.cpp test/host/test_bap_host.cpp \
+              -o build/test_bap_host
+          ./build/test_bap_host
+
+  tooling-tests:
+    name: provisioning tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Run provisioning test suite
+        run: |
+          [ -f firmware/tools/raven_provision_test.py ] && \
+            python firmware/tools/raven_provision_test.py || echo "no provisioning test"

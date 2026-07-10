@@ -1,0 +1,13 @@
+# Build artifacts
+firmware/build/
+firmware/test/host/build/
+**/__pycache__/
+*.pyc
+*.pyo
+
+# Logs
+*.log
+
+# OS / editor junk
+.DS_Store
+Thumbs.db

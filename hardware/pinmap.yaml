@@ -1,0 +1,51 @@
+# DCENT_Raven mesh-module authoritative pin map (ESP32-S3-WROOM-1U-N16R8)
+#
+# PROVISIONAL - NEEDS-NETLIST-LOCK. These mirror the frozen electrical baseline
+# (hardware/DESIGN_FREEZE.md) and the committed firmware's NEEDS-NETLIST-LOCK pins
+# (firmware/dcent-raven/src/{bap_task,mesh_task,main}.rs). The BAP FFC pins in
+# particular are BLOCKED on MDR-1 (docs/decisions/MDR-1-ffc-connector-truth.md) —
+# do NOT route from these until MDR-1 closes and the schematic (B1) locks them.
+#
+# This file is the single source of truth for the Track B pinmap-drift gate
+# (check_pinmap_drift.py, B3) which compares it against the firmware pin stub.
+schema_version: 1
+mcu: esp32-s3-wroom-1u-n16r8
+status: provisional-needs-netlist-lock
+
+pins:
+  # ── SX1262 LoRa radio — dedicated FSPI/SPI bus (NEVER the BAP UART) ──
+  - {gpio: 12, role: LORA_SCK,   note: "SX1262 SPI clock (FSPI IOMUX quartet)"}
+  - {gpio: 11, role: LORA_MOSI,  note: "SX1262 SPI MOSI"}
+  - {gpio: 13, role: LORA_MISO,  note: "SX1262 SPI MISO"}
+  - {gpio: 10, role: LORA_NSS,   note: "SX1262 active-low chip-select"}
+  - {gpio: 14, role: LORA_BUSY,  note: "polled low before every command"}
+  - {gpio:  9, role: LORA_DIO1,  note: "IRQ (TxDone/RxDone); RTC-wake capable"}
+  - {gpio:  8, role: LORA_NRST,  note: "active-low reset"}
+  - {gpio: 21, role: RF_RXEN,    note: "E22 RF switch RX enable (GPIO-driven)"}
+  - {gpio: 47, role: RF_TXEN,    note: "E22 RF switch TX enable (GPIO-driven)"}
+  # ── BAP UART to the host (crossover BY NET — never 'straighten') ──
+  - {gpio: 17, role: BAP_TX,     note: "module TX -> host RX (miner GPIO40); MDR-1 BLOCKED"}
+  - {gpio: 18, role: BAP_RX,     note: "module RX <- host TX (miner GPIO39); MDR-1 BLOCKED"}
+  # ── UX / debug ──
+  - {gpio: 48, role: WS2812_DIN, note: "status LED (proof-ladder)"}
+  - {gpio:  0, role: BOOT_BTN,   strap: true,  note: "BOOT strap only"}
+  - {gpio:  6, role: USER_BTN,   note: "user button"}
+  - {gpio: 19, role: USB_DM,     note: "native USB (factory flash/debug)"}
+  - {gpio: 20, role: USB_DP,     note: "native USB"}
+
+# Silicon-fixed / forbidden (esp-idf owns these on N16R8):
+silicon_fixed:
+  - {gpio: 19, reason: "USB D-"}
+  - {gpio: 20, reason: "USB D+"}
+  - {gpio: 43, reason: "UART0 TX (console)"}
+  - {gpio: 44, reason: "UART0 RX (console)"}
+forbidden:
+  - {gpio: 35, reason: "octal-PSRAM pin on N16R8 — NC"}
+  - {gpio: 36, reason: "octal-PSRAM pin on N16R8 — NC"}
+  - {gpio: 37, reason: "octal-PSRAM pin on N16R8 — NC"}
+
+# The firmware pin stub the drift gate compares against (create at B1 lock):
+firmware_header: firmware/dcent-raven/src/lora_pins_stub.rs
+
+# TCXO note: the E22-900M22S has an on-module TCXO driven via SX1262 DIO3
+# (SetDIO3AsTcxoCtrl) — NOT an ESP32 GPIO. Voltage unconfirmed (G-RF, ~1.8V).
